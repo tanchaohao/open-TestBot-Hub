@@ -1,7 +1,9 @@
-# PRD-05 · 测试计划与执行（v0.2 文档终审通过）
+# PRD-05 · 测试计划与执行（v0.3）
 
-日期 2026-12-21　撰写 OpenTestBot 产品经理　状态 **幕僚长文档终审通过，待实现与实测**
-依据基线：D7–D10、[PRD-03 v0.4 文档终审通过](./PRD-03-功能用例库与AI用例设计.md)、[PRD-04 v0.2 文档终审通过](./PRD-04-用例评审与入库.md)，以及[产品功能全景图](../00-overview/01-产品功能全景图.md)、[产品功能清单](../00-overview/02-产品功能清单.md)、[核心业务流程](../00-overview/03-核心业务流程.md)、[PRD 模块划分与编写顺序](./README.md)和[总体设计 V0.3](../OpenTestBot-design-v0.3.md)。重点依据 D7（外部依据与业务决定在既有渠道维护）、D8（AI 原生测试协作与平台骨架方向）、D9（双入口同一任务对象、首版以手工测试管理与 AI 用例设计为主）、D10（首版 46 项、计划逐用例固定修订号且不依赖基线）。
+**v0.3 修订注记**　2026-12-21：落实首版跨文档一致性评审 G-02，补复测发起与阻塞处理事项的权威字段、生成/改派/失权/消除事件及反例；既有执行代次、复测与统计规则不变。同日终审补正：补 UPDATED、严格增版、待改派与防泄露，落实部分来源建轮及关闭轮次后复测。
+
+日期 2026-12-21　撰写 OpenTestBot 产品经理　状态 **文档终审通过，待实现与实测**
+依据基线：D7–D10、[PRD-03 v0.5](./PRD-03-功能用例库与AI用例设计.md)、[PRD-04 v0.3](./PRD-04-用例评审与入库.md)，以及[产品功能全景图](../00-overview/01-产品功能全景图.md)、[产品功能清单](../00-overview/02-产品功能清单.md)、`docs/00-overview/03-核心业务流程.md`、`docs/01-prd/README.md`《PRD 模块划分与编写顺序》和 `docs/OpenTestBot-design-v0.3.md`《总体设计 V0.3》。重点依据 D7（外部依据与业务决定在既有渠道维护）、D8（AI 原生测试协作与平台骨架方向）、D9（双入口同一任务对象、首版以手工测试管理与 AI 用例设计为主）、D10（首版 46 项、计划逐用例固定修订号且不依赖基线）。
 
 **证据与状态限定**　本稿为设计评审稿，无实测记录。仓库内全部内容为设计稿、评审稿、原型或静态上游调研，**没有已验证实现或实测记录**（`docs/OpenTestBot-POC-detailed-design.md:3`“尚未记录实测结果”）。本稿全部规则、字段和交互均为设计口径，不代表开发进度或验收已通过。
 
@@ -30,7 +32,7 @@
 |---|---|---|---|
 | PRD-03 → PRD-05 | 正式修订的 `case_id`、`case_revision_id`、`revision_no`，有序步骤的 `step_id`，检查点的 `checkpoint_id`、条件、预期和验证方式建议；当前有效与废弃状态 | 计划逐项固定 `case_id + case_revision_id + checkpoint_id`；读取步骤和预期供执行，不回写用例内容 | 计划项可精确回查固定修订与检查点；编辑用例后已建计划的引用不变 |
 | PRD-04 → PRD-05 | 生效事件：`event_id`、`project_id`、`case_id`、`case_revision_id`、`revision_no`、`candidate_id`、`candidate_digest`、`submitter_id`、`reviewer_id`、`effective_at`；废弃生效通知 | 新计划选择器仅列当前有效且未废弃正式版；生效事件仅作提示，确认计划时从正式库复核当前指针、状态和检查点；换版或废弃须重选 | 同一 `event_id` 重复消费不产生重复可选版本；乱序事件不回退当前指针；旧版显式确认和已废弃用例均返回明确冲突 |
-| PRD-05 → PRD-01 / PRD-08 | 执行待办、计划关联任务引用、当前责任人、轮次、代次与状态 | 从计划产生或结束执行待办；计划详情可经 HOME-03 打开已有任务侧栏并返回原计划，不复制任务 | 待办携带 `project_id`、`plan_id`、`round_id`、`assignment_id`、`assignment_version`、`execution_item_id`；处理后按当前状态消除；侧栏与 Bot 工作台打开同一 `task_id` |
+| PRD-05 → PRD-01 / PRD-08 | 执行分派事项、§9.4 复测发起事项、§12.1 阻塞处理事项及计划关联任务引用 | 本册分别作为三类事项的权威生成方；计划详情可经 HOME-03 打开已有任务侧栏并返回原计划，不复制任务 | 执行键 `project_id + execution_item_id + assignment_id + assignment_version`；复测发起键 `project_id + retest_item_id + retest_item_version`，以 `source_record_set_digest` 防重复；阻塞键 `project_id + block_item_id + block_item_version`，以 `execution_record_id + block_revision` 防重复。侧栏与 Bot 工作台打开同一 `task_id` |
 | PRD-05 → PRD-06 | §13 的统计与结果事件、逐检查点明细、附件引用、轮次与范围限定 | 提供稳定分母和不可变事实，不生成发布许可 | 每个应执行检查点均能定位计划、轮次、构建、环境、固定修订、当前结果、缺报状态、证据与 `is_admission_included` |
 | PRD-07 → PRD-05 | 项目成员关系、四类角色、对象权限、账号状态、环境 ID 与授权范围 | 每次读取、分派、暂存、提交、转派、复测和缺陷绑定实时校验；撤权即时生效 | 请求按真人、项目、对象和动作校验；旧会话和旧页面不能绕过；环境敏感信息只显示获准字段 |
 | PRD-05 ↔ 禅道（EXEC-08） | 人工登记的禅道实例、缺陷编号和外部链接；缺陷详情由禅道展示 | 平台保存绑定关系、失败证据与复测回查入口；首版不读取或改变禅道缺陷状态 | 一条失败记录可绑定多个缺陷；每条约含 `defect_link_id`、`zentao_instance_id`、`external_defect_no`、`external_url`、绑定人和时间；链接按项目权限跳转 |
@@ -76,12 +78,14 @@
 | 轮次检查点 `round_checkpoint` | `round_checkpoint_id`、`round_id`、`plan_checkpoint_id`、`case_id`、`case_revision_id`、`checkpoint_id`、顺序、`required=true`；是本轮统计分母的稳定单元 |
 | 执行项 `execution_item` | `execution_item_id`、`round_id`、`plan_case_id`、当前 `assignment_id`、`assignment_version`、执行项状态；一个用例在一轮只有一个执行项 |
 | 分派 `assignment` | `assignment_id`、`execution_item_id`、单调递增 `assignment_version`、`assignee_id`、状态、操作人、原因、`assigned_at`、`ended_at`；历史不可覆盖 |
-| 手工执行记录 `manual_execution` | `execution_record_id`、`execution_item_id`、`round_id`、`round_checkpoint_id`、`assignment_id`、`assignment_version`、实际结果、状态、提交人/时间、`record_digest`；逐检查点保存 |
+| 手工执行记录 `manual_execution` | `execution_record_id`、`execution_item_id`、`round_id`、`round_checkpoint_id`、`assignment_id`、`assignment_version`、实际结果、状态、提交人/时间、`record_digest`；逐检查点保存。`source_record_version` 从 1 开始，来源失效或阻塞修订时单调递增；原始提交内容不可变 |
 | 执行尝试 `execution_attempt` | `attempt_id`、`execution_item_id`、`round_id`、尝试序号、`attempt_type`（`FIRST` / `TECHNICAL_RETRY`）、操作人、原因、起止时间、结果记录集合；不改构建/环境和结论归属 |
 | 暂存 `execution_draft` | `draft_id`、`execution_item_id`、`round_id`、`assignment_id`、`assignment_version`、`owner_id`、`draft_revision`、逐检查点输入、附件引用、保存时间；不进入完成率或通过数 |
 | 附件 `execution_attachment` | `attachment_id`、项目、关联 `execution_record_id` 或 `draft_id`、存储引用、文件名、大小、类型、内容摘要、上传人/时间、绑定状态；不得跨轮改绑 |
 | 缺陷链接 `defect_link` | `defect_link_id`、`execution_record_id`、`zentao_instance_id`、`external_defect_no`、`external_url`、说明、绑定人/时间、解绑记录；保存失败事实与外部定位，不保存首版状态同步字段 |
 | 复测关联 `retest_link` | `retest_link_id`、新 `round_id`、`source_round_id`、`source_execution_record_id`、新构建/环境、范围、创建人/时间；逐来源记录留痕 |
+| 复测发起事项 `retest_initiation_item` | `retest_item_id`、`plan_id`、`source_record_set_digest`（来源 `execution_record_id + source_record_version` 规范排序后的摘要）、逐来源记录及版本、`owner_id`、`retest_item_version`、状态（`OPEN/PENDING_REASSIGNMENT/DONE/CLOSED`）；§9.4 唯一生成 |
+| 阻塞处理事项 `block_handling_item` | `block_item_id`、`execution_record_id`、`block_revision`、`handler_id`、`block_item_version`、状态（`OPEN/PENDING_REASSIGNMENT/DONE/CLOSED`）；§12.1 唯一生成，独立于执行分派与复测发起 |
 | 专项历史复现 `special_reproduction` | `special_reproduction_id`、授权人、原因、原计划/原记录、指定历史 `case_revision_id`、检查点、构建、环境、独立执行记录；与正常计划分库位或明确分区展示 |
 
 ### 2.2 冻结与引用规则
@@ -389,6 +393,31 @@ stateDiagram-v2
 - **部分复测**只统计本轮入选范围；未入选项显示“本轮未复测”，其历史结果仅供对照，不进入新轮完成率或通过数。
 - 从多个失败/阻塞记录合并发起时，每个来源均建立关联；同一检查点在本轮只计一次，不因多个来源重复增加分母。
 
+### 9.4 复测发起事项：唯一生成与闭环
+
+本册是「发起复测」业务事项的唯一权威生成方，PRD-08 只投影其事件。执行分派、阻塞处理与复测发起是三个不同事项：失败/阻塞提交结束对应检查点的录入动作，但不自动完成复测发起或阻塞处理。
+
+1. **生成与合并**：同一有效计划出现首个可复测的失败或阻塞当前记录时，在结果提交事务内生成一个 `retest_item_id`。新构建就绪和环境有效性在建轮时按 §4.5 核验。新构建尚未就绪时，保留待复测来源。同一计划的多个待复测来源加入同一未终结事项，不按来源逐条生成；一次批量提交的多个来源也只生成一条。`owner_id` 为当前计划负责人，须具备 `plan.manage` 与计划对象权限。正常关闭来源轮次不删除历史失败/阻塞，也不使复测来源失效；只要原计划仍 `ACTIVE`、用例未废弃且业务预期未变，仍可按当前有效来源集合生成新事项。
+2. **来源集合、UPDATED 与去重**：每条来源以 `execution_record_id + source_record_version` 定位。事项保存规范排序后的来源集合及其 `source_record_set_digest`；首次生成版本为 1，来源集合实际增加或减少时发送 `RETEST_ITEM_UPDATED` 并使 `retest_item_version` 严格递增一次。同一集合重复事件不新增事项、不增版。待办来源键为 `retest_item_id + retest_item_version`，集合摘要用于核验一致性，不能以单条记录 ID 代替整个集合。
+3. **部分来源建轮与原子终结**：复测创建请求携带当前 `retest_item_id + retest_item_version` 和明确选择的来源。成功创建新 `round_id` 的同一事务将原事项置 `DONE`、递增原事项版本并发出终结事件；已选来源写入 `retest_link` 后不得重复进入新事项。剩余有效来源若存在，则按原集合扣除已选来源后的集合另开**一个新**事项，不复用已终结 ID。建轮、原事项终结与剩余新事项生成必须全部原子完成。
+4. **建轮重发与版本防重放**：建轮请求使用独立幂等键及请求摘要。同键同参数重发返回原 `round_id`、原事项终结回执和原剩余事项（如有），不重复建轮、不重复终结、不重复生成剩余事项或事件；同键异参返回冲突。不同新请求携带旧 `retest_item_version` 一律返回 `RETEST_ITEM_VERSION_STALE`，即使原请求已成功也不得按旧版再建轮。
+5. **来源失效与关闭轮次**：来源仅在被同轮新有效结果覆盖、用例废弃、业务规则或预期变化、原计划关闭/取消等确实失去复测条件时失效，并推进 `source_record_version` 留痕。正常 `round_status=CLOSED` 只是停止该轮提交，不触发来源失效。集合尚有其他有效来源时以 `UPDATED` 递增版本；集合为空则以 `CLOSED` 递增版本终结。计划关闭或取消时全部未终结事项 `CLOSED`，历史结果与 `retest_link` 不变。
+6. **负责人变更与失权**：计划负责人变更且新人具备 `plan.manage` 时，同事务更新 `owner_id`、递增版本并发 `RETEST_ITEM_REASSIGNED`。初始负责人生成时已失权，或生成后失权、移出项目、停用时，事项保留为 `PENDING_REASSIGNMENT`；前者直接以版本 1 发出 `RETEST_ITEM_REVOKED` 且不生成个人待办，后者递增版本后发同类事件。旧个人待办立即移除并通知有改派权限者，不删除事项；显式改派后新版本才可操作，恢复权限不自动复活。
+7. **防泄露、并发与反例**：失权人读取旧页、事项详情、来源集合或事件载荷时仅返回权限拒绝，不返回业务数据；旧版本/旧会话操作被拒绝。创建新轮与新增来源、改派并发时只接受当前事项版本；创建先成功则旧事项不可再选来源或改派，新增来源先成功则旧版本创建请求被拒。每次重放先核验当前权限。同键同参数且仍获授权者按第 4 条读取原回执。失权者、旧负责人及针对终结事项的新建轮请求均被拒绝。
+
+**复测发起事项事件表**（所有类型共有）：
+
+| 字段组 | 字段 |
+|---|---|
+| 标识与版本 | `event_id`、`project_id`、`plan_id`、`retest_item_id`、`retest_item_version`、`event_type`、`occurred_at` |
+| 来源集合 | 各来源携带 `source_round_id`、`execution_record_id` 和 `source_record_version`，按来源轮次分组，集合摘要为 `source_record_set_digest` |
+| 责任人 | `owner_id`；改派/失权另带原负责人、新负责人（如有）、原因 |
+| 变更与终结 | `event_type=RETEST_ITEM_OPENED / RETEST_ITEM_UPDATED / RETEST_ITEM_REASSIGNED / RETEST_ITEM_REVOKED / RETEST_ITEM_DONE / RETEST_ITEM_CLOSED`；所有实际变更含 REVOKED/DONE/CLOSED 均严格递增一次版本，重复事件不增版；成功创建另带 `new_round_id`，来源消除另带失效原因 |
+
+消费者按 `project_id + event_id` 去重，并按事项 ID 与版本单调消费；每次实际变更均递增一次版本，重复投递不增版。迟到旧版本直接丢弃，DONE/CLOSED 后到达的旧 OPENED/UPDATED 不得复活；缺口回查本册权威事项，不能由 PRD-08 自行合并来源或决定计划负责人。
+
+**跨轮来源反例**：同一计划 B101、B102 各有一条符合条件的失败记录时，仍只保留一个复测发起事项，待办内按 `source_round_id` 分组；一次建轮只能选择同一来源轮次的记录。混选两轮记录由服务端拒绝且两条来源均保留；只选其中一轮成功建轮后，原事项同事务终结，另一轮仍有效来源单独进入一个新事项；重放已成功请求不重复建轮，也不终结或消除该新事项。
+
 ## 10. 规则变更、废弃与回滚衔接
 
 ### 10.1 业务规则或预期变更
@@ -442,6 +471,29 @@ stateDiagram-v2
 3. **缺陷回查**：从失败记录可打开缺陷链接；从复测新轮的 `retest_link` 可回到原失败，再查看缺陷及原证据。首版不读取禅道状态，因此“缺陷链接存在”不等于“修复完成”。
 4. **未接禅道**：可暂存缺陷编号和链接的草稿，也可完全跳过绑定并直接复测；平台内失败、复测和报告链路不中断。
 5. **更正与审计**：绑定、解绑、跳转失败和权限拒绝均留痕；解绑不影响原失败及复测关联。
+
+### 12.1 阻塞处理事项与执行待办边界
+
+本册是「阻塞处理」事项的唯一权威生成方。`BLOCKED` 提交事务除保存执行记录外，必须持久化 `block_item_id`、来源 `execution_record_id`、首次为 1 的 `block_revision`、`handler_id`、首次为 1 的 `block_item_version` 与状态。处理负责人 `handler_id` 必须显式登记，默认取该记录当前执行分派的 `assignee_id`；计划负责人可在提交后改派给其他具备项目对象权限、能处理该阻塞的真人，改派记录原/新负责人、操作人、原因和时间。
+
+1. **与录入待办分离**：阻塞记录提交后，对应检查点录入动作已结算；阻塞处理事项用于外部环境、数据或依赖处置，**不等于继续录入**。若同一执行项尚有其他未提交检查点，原执行待办仅为剩余项保留，不能用阻塞处理事项替代或重复计数。
+2. **UPDATED、修订与去重**：同一阻塞的来源键固定为 `execution_record_id + block_revision`。补充原因、所需环境/数据/依赖或处理要求时发送 `BLOCK_ITEM_UPDATED`，每次实际更新使 `block_item_version` 严格递增一次并刷新展示，不重复生成事项；同一事件重复投递不增版。只有原事项已终结且同一来源记录再次被明确标记为仍需外部处理时，才递增 `block_revision` 并生成新事项。
+3. **改派与失权**：改派同事务更新 `handler_id`、递增版本，将状态置为新负责人的 `OPEN`，消除旧人待办并发出 `BLOCK_ITEM_REASSIGNED`。初始负责人生成时已失权，或生成后失权、移出项目、停用时，事项保留为 `PENDING_REASSIGNMENT`；前者直接以版本 1 发出 `BLOCK_ITEM_REVOKED` 且不生成个人待办，后者递增版本后发同类事件。两种情形均立即移除旧个人待办并通知有改派权限者，不删除事项；显式改派后仅新版本可操作，恢复权限不自动复活。
+4. **防重放与防泄露**：失权人读取旧页、事项详情、阻塞说明、处理要求、来源或事件载荷时，仅返回权限拒绝而非业务数据；旧人、失权者及旧 `block_item_version` 的处置提交由服务端拒绝，不得经旧会话获取新负责人或更新内容。
+5. **解除与终结**：当前负责人登记阻塞解除，或当前代次执行人在开放轮次提交该检查点 `PASS/FAIL` 新结果，即同事务将事项置 `DONE`、递增版本并发 `BLOCK_ITEM_DONE`；若新构建复测轮中对应来源检查点通过，也终结关联来源的未决阻塞事项。仅提交另一轮复测请求、上传附件或登记缺陷不等于解除。计划/轮次合法关闭或取消且不再要求处置时置 `CLOSED`、递增版本并发 `BLOCK_ITEM_CLOSED`；历史阻塞与解除记录保留。
+6. **并发**：解除与改派、重复提交并发时，以当前 `block_item_id + block_item_version` 和服务端顺序结算；旧代次、旧事项版本或失权者处理被拒，不得因迟到事件重新打开已解除事项。
+
+**阻塞处理事项事件表**（所有类型共有）：
+
+| 字段组 | 字段 |
+|---|---|
+| 标识与版本 | `event_id`、`project_id`、`plan_id`、`round_id`、`block_item_id`、`block_item_version`、`execution_record_id`、`block_revision`、`event_type`、`occurred_at` |
+| 责任人 | `handler_id`；改派/失权另带原负责人、新负责人（如有）、原因 |
+| 变更与终结 | `event_type=BLOCK_ITEM_OPENED / BLOCK_ITEM_UPDATED / BLOCK_ITEM_REASSIGNED / BLOCK_ITEM_REVOKED / BLOCK_ITEM_DONE / BLOCK_ITEM_CLOSED`；所有实际变更含 REVOKED/DONE/CLOSED 均严格递增一次版本，重复事件不增版；解除可带新 `execution_record_id` 或复测通过记录 ID |
+
+消费者按 `project_id + event_id` 去重，以 `block_item_id + block_item_version` 单调消费，并核验 `execution_record_id + block_revision`；每次实际变更严格递增一次版本，重复事件不增版。乱序旧版本直接丢弃，DONE/CLOSED 后旧 OPENED/UPDATED 不得恢复待办。PRD-08 不自行指定 `handler_id` 或判断解除资格。
+
+### 12.2 缺陷协作补充规则
 
 ## 13. 交给 PRD-06 的统计与明细契约
 
@@ -603,6 +655,14 @@ stateDiagram-v2
 | EXEC-02-i | **范围**：EXEC-04 仅留阶段二交接；EXEC-05/06/07/09 不进入首版验收 | 范围确认 |
 | EXEC-02-j | 最后一个检查点先提交时拒绝转派。仅部分提交时只转交剩余项，原结果、附件及提交人不变 | 服务端 |
 | EXEC-02-k | 截止前查看报告不能触发缺报。到期未交记缺报，开放轮次补交后保留原缺报事件。关闭后拒绝补交 | 前端+服务端 |
+| EXEC-02-l | 同计划多个失败/阻塞来源合并为一个复测发起事项并按来源轮次分组；重复事件不增版，UPDATED 每次集合变更严格增版一次；成功创建新轮后旧事项终结且不可再操作 | 前端+服务端 |
+| EXEC-02-m | 复测负责人生成时已失权或生成后失权均保留待改派事项、移除旧待办并通知；显式改派后新版本对新人开放；旧版本/旧会话操作被拒，失权人旧页查询返回权限拒绝且无来源或事项内容 | 服务端 |
+| EXEC-02-n | 同一 `execution_record_id + block_revision` 重复提交或事件只保留一条阻塞处理事项；说明更新发 UPDATED 且严格增版一次；改派后旧人处理被拒，解除或复测通过后递增版本并终结 | 前端+服务端 |
+| EXEC-02-o | 阻塞处理与录入待办边界清晰：全部应交点提交后不保留录入待办，但仍可有独立阻塞处理事项；迟到旧版本不重开 | 前端+服务端 |
+| EXEC-02-p | 部分来源建轮请求重发：同键同参返回原新轮、原终结回执和同一剩余事项（如有），不重复建轮、不重复终结或生成剩余事项；旧 `retest_item_version` 新请求返回 `RETEST_ITEM_VERSION_STALE` | 服务端 |
+| EXEC-02-q | 正常来源轮次关闭后，原失败/阻塞仍可发起复测；不因轮关闭使来源失效，新事项按当前有效来源集合生成，原计划取消/完成或用例废弃仍拒绝 | 前端+服务端 |
+| EXEC-02-r | B101/B102 各有失败时仅一条复测发起待办且按轮分组：混选两轮建轮被拒且来源保留；仅选 B101 成功后原事项 DONE、B102 有效来源进入唯一新事项；重放成功请求不重复建轮、不消除新事项 | 前端+服务端 |
+| EXEC-02-s | 阻塞负责人生成时已失权或生成后失权均保留待改派并通知；显式改派后新人可操作；失权人旧页仅得权限拒绝，旧版本/旧会话请求被拒，终结后旧 OPENED/UPDATED 不复活 | 前端+服务端 |
 
 ### 16.3 EXEC-03 手工执行
 
@@ -628,9 +688,9 @@ stateDiagram-v2
 | EXEC-08-d | **正例**：一条失败可绑定多个缺陷，解绑保留历史且不改变失败结果；缺陷链接存在不自动证明修复完成 | 前端+服务端 |
 | EXEC-08-e | **范围**：首版不做自动同步、状态回读和缺陷写入；需求只读权限不得被当作缺陷写权限，平台不关闭禅道缺陷 | 服务端+范围确认 |
 
-### 16.5 与 PRD-03 v0.4 / PRD-04 v0.2 IF 契约映射
+### 16.5 与 PRD-03 v0.5 / PRD-04 v0.3 IF 契约映射
 
-上游实际编号已核对为 **IF-01~IF-09**。本册承接执行侧，不重复定义草稿、候选或审批状态机。
+上游实际编号已核对为 **IF-01~IF-10**。本册承接执行侧，不重复定义草稿、候选或审批状态机。
 
 | 上游接口 | 本册承接判定 |
 |---|---|
@@ -643,6 +703,7 @@ stateDiagram-v2
 | IF-07 双入口与撤权 | 计划侧栏和 Bot 工作台以同一 `task_id` 查看获准任务；任务侧栏不是执行提交通道。执行撤权后旧会话不能提交 |
 | IF-08 废弃与历史 | 本册落实普通新计划不可选、已有计划不可新启正常执行/复测；历史可查；专项须授权且 `is_admission_included=false` |
 | IF-09 普通计划与复测分流 | 本册 §9/§10/§15 落实预期不变沿原修订新轮次、预期变更新修订另建计划关联原失败，均不覆盖历史 |
+| IF-10 修改事项失权与投影 | 由 PRD-04 §9 和 PRD-08 §3.3 处理。草稿改派不改变计划固定修订和执行分派 |
 
 ## 17. 阶段二及后续交接（不展开）
 
@@ -660,12 +721,12 @@ stateDiagram-v2
 
 ## 18. 依据索引
 
-- [PRD-03 功能用例库与AI用例设计 v0.4](./PRD-03-功能用例库与AI用例设计.md)：§0.2 交接、§1 权限、§2.1 `case_revision_id`/`checkpoint_id` 等字段、§2.3 回滚与废弃、§6 复测与报告交接、§8 IF-01~09、§9 FC-02、§10 已决口径。
-- [PRD-04 用例评审与入库 v0.2](./PRD-04-用例评审与入库.md)：§0.2 生效事件交接、§4.4 指派代次与防重放、§8.2 生效事件字段、§10 废弃/回滚与复测衔接、§12.3 IF-01~09 映射、§14 FC-02 正反例。
+- [PRD-03 功能用例库与AI用例设计 v0.5](./PRD-03-功能用例库与AI用例设计.md)：§0.2 交接、§1 权限、§2.1 `case_revision_id`/`checkpoint_id` 等字段、§2.3 回滚与废弃、§6 复测与报告交接、§8 IF-01~IF-10、§9 FC-02、§10 已决口径。
+- [PRD-04 用例评审与入库 v0.3](./PRD-04-用例评审与入库.md)：§0.2 生效事件交接、§4.4 指派代次与防重放、§8.2 生效事件字段、§10 废弃/回滚与复测衔接、§12.3 IF-01~IF-10 映射、§14 FC-02 正反例。
 - [产品功能全景图](../00-overview/01-产品功能全景图.md)：D7–D10、首版 46 项、角色与导航、流程 5/6 人机分工、指标三分离、四阶段范围。
 - [产品功能清单](../00-overview/02-产品功能清单.md#exec)：EXEC-01/02/03/08 首版最小验收，EXEC-04~07/09 后置边界；[HOME-02/03](../00-overview/02-产品功能清单.md#home)、[SYS-01/02/04/09](../00-overview/02-产品功能清单.md#project) 依赖。
-- [核心业务流程](../00-overview/03-核心业务流程.md#run)：流程 5 计划、分派、手工执行，[流程 6 报告与复测](../00-overview/03-核心业务流程.md#report)、FC-02、B101/B102 和变更分支。
-- [PRD 模块划分与编写顺序](./README.md)：PRD-05 主责范围、与 PRD-03/04/06/07/08 的交接、阶段一手工闭环验收。
+- `docs/00-overview/03-核心业务流程.md`：流程 5 计划、分派、手工执行，流程 6 报告与复测、FC-02、B101/B102 和变更分支。
+- `docs/01-prd/README.md`《PRD 模块划分与编写顺序》：PRD-05 主责范围、与 PRD-03/04/06/07/08 的交接、阶段一手工闭环验收。
 - [PRD-01 Bot 中心](./PRD-01-Bot中心.md)：任务对象、任务侧栏和 Bot 服务身份边界的上游口径；本册不扩展 Bot 权限。
-- [总体设计 V0.3](../OpenTestBot-design-v0.3.md)：§5 `manual_execution`/`execution_run` 设计参考及 §5.2 手工测试与复测；其中首版已按 D10 简化为逐用例固定修订号、独立评审通过即生效，不采用旧独立发布流程。
+- `docs/OpenTestBot-design-v0.3.md`《总体设计 V0.3》：§5 `manual_execution`/`execution_run` 设计参考及 §5.2 手工测试与复测；其中首版已按 D10 简化为逐用例固定修订号、独立评审通过即生效，不采用旧独立发布流程。
 - [POC 首轮详设与验收](../OpenTestBot-POC-detailed-design.md)：证据边界与待实测声明。本稿未新增任何实测结论。
