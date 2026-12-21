@@ -1,6 +1,8 @@
 # PRD-08 · 工作台与我的待办
 
-**v0.3 · 首版设计**　日期：2026-12-21　主笔：OpenTestBot 产品经理　状态：**文档终审通过，功能待实现与实测**。
+**v0.4 · 首版设计**　日期：2026-12-21　主笔：OpenTestBot 产品经理　状态：**文档终审通过，功能待实现与实测**。
+
+**v0.4 修订注记**　2026-12-21：落实首版跨文档一致性评审 G-01/G-02、D-05、A-01/A-02，改为消费 PRD-04/05 权威事项事件并统一字段、评审去重键；保留 v0.3 六项基线与三权分离。同日终审补正：补全事件投影与乱序终结不复活、失权待改派、target_id 去重。
 
 本册主责 HOME-01～08，首版仅交付 **HOME-01 首页、HOME-02 我的待办、HOME-03 任务侧栏**；HOME-04/05/06/07/08 只作阶段二交接。依据[产品功能全景图 D7–D10](../00-overview/01-产品功能全景图.md#范围决策)、[功能清单](../00-overview/02-产品功能清单.md#home)、《核心业务流程》及 PRD-01～07 当前版本编写。
 
@@ -29,9 +31,9 @@
 |---|---|---|
 | [PRD-01 Bot 中心](./PRD-01-Bot中心.md) §2、§4、§5 | 范围确认、待处理提案、TASK-10 写审批分别产生业务事项；确认/退回、逐条提案处理完毕、批准/拒绝/撤销/任务停止时终结。携带 `project_id`、`task_id`、事项 ID/版本、当前处理人；TASK-11 每条明确 `artifact_id + item_id + item_version` | 同一 `task_id + context_revision`、运行、证据及 `artifact_id + item_id + item_version` 供侧栏展示；同版本不同 `item_id` 独立存在，任务计数以当前对象权限过滤 |
 | [PRD-02 Bot 需求分析与澄清](./PRD-02-Bot需求分析与澄清.md) §1、§3 | 问题进入待答时生成；有效完整答复或问题失效时消除。跳过、未发送、答复仍缺依据不消除；编辑答复推进答复版本 | 同一问题在工作台和任务页只出现一次；影响分析只列当前有权对象，不把等待外部业务答复计给他人 |
-| [PRD-03 功能用例库与AI用例设计](./PRD-03-功能用例库与AI用例设计.md) §2、§4.4 | 候选退回/撤回恢复草稿后，向有 `case.edit` 的当前负责人产生「修改并重提」；重提、草稿放弃或失权时消除 | 正式用例卡按 `case_id` 计数；仅待审候选计入待评审卡，退回草稿仅按权限进入修改待办，不计入正式用例数 |
-| [PRD-04 用例评审与入库](./PRD-04-用例评审与入库.md) §4、§8、§9 | 所有未指派待审候选均进入指派视图和指派统计，包括暂无合格评审人者；冻结且无有效在任评审人时向有 `review.assign` 者产生「指派」。有效指派后关闭指派、生成当前评审人的「评审」。通过/退回/撤回、改派、撤权时消除旧事项 | 候选携带 `candidate_id`、`candidate_digest`、`assignment_version`；生效事件去重；侧栏只显示获准关联任务 |
-| [PRD-05 测试计划与执行](./PRD-05-测试计划与执行.md) §3、§6、§8、§9、§11 | 首轮与复测轮均按执行项的有效分派生成待办，均携带 `execution_item_id + assignment_id + assignment_version`；全部应交检查点提交、转派、撤权、轮次关闭/取消时结束旧待办。阻塞处理给明确负责人，缺报不自动新增第二条录入待办 | 计划按 `plan_id`，失败明细按 `round_checkpoint_id`；提供 `round_id`、`execution_item_id`、`assignment_id`、`assignment_version`、结果事件与 `is_admission_included` |
+| [PRD-03 功能用例库与AI用例设计](./PRD-03-功能用例库与AI用例设计.md) §2、§4.4 | 草稿对象保存 `owner_id`；本册不生成修改事项。订阅 PRD-04 §9 的 `MODIFICATION_ITEM_*` 事件并展示当前 `owner_id`，不得推断负责人 | 正式用例卡按 `case_id` 计数；仅待审候选计入待评审卡，退回草稿仅按权限进入修改待办，不计入正式用例数 |
+| [PRD-04 用例评审与入库](./PRD-04-用例评审与入库.md) §4、§8、§9 | 所有未指派待审候选均进入指派视图和指派统计。评审事项使用 `candidate_id + assignment_version`，不含评审 `assignment_id`；通过/退回/撤回、改派、撤权时消除旧事项。退回/撤回修改事项只消费 PRD-04 §9 事件：`modification_item_id + modification_item_version`，携带 `draft_id`、`source_candidate_id`、`owner_id`；重提、放弃、改派和失权按事件终结或变更 | 候选携带 `candidate_id`、`candidate_digest`、`assignment_version`；生效事件去重；修改事项与评审事项分列，侧栏只显示获准关联任务 |
+| [PRD-05 测试计划与执行](./PRD-05-测试计划与执行.md) §6、§8、§9.4、§12.1 | 执行分派键为 `execution_item_id + assignment_id + assignment_version`；复测发起只消费 §9.4 的 `retest_item_id + retest_item_version`、来源集合与 `owner_id`；阻塞处理只消费 §12.1 的 `block_item_id + block_item_version`、`execution_record_id + block_revision` 与 `handler_id`。生成、合并、改派、失权、解除和终结均由 PRD-05 决定 | 计划按 `plan_id`，失败明细按 `round_checkpoint_id`；三类事项分别投影，缺报不自动新增第二条录入待办 |
 | [PRD-06 测试报告与质量准入](./PRD-06-测试报告与质量准入.md) §3～§5 | 仅当期正常轮次关闭且数据核对后，给指定、有 `report.read` 和 `report.conclusion.confirm` 且能核验全部关键证据的负责人生成「结论确认」；确认成功或资格失效时消除；依据变化生成「重新确认」新版本。确认记录按 PRD-06 §4.3 绑定轮次、冻结版本、依据版本、规则版本和结论版本 | 提供原轮次报告、分母、证据、QA-10 建议及已确认结论版本。仅有 `report.read` 可看报告但无确认待办 |
 | [PRD-07 项目权限与连接](./PRD-07-项目权限与连接.md) §3、§5、§9 | 成员/角色/对象/任务撤权使相关待办即时失效；恢复权限不复活旧指派或旧代次，由业务模块按当前状态重新分派 | 提供实时权限判定与 `event_id`、授权版本；所有列表、计数、侧栏、附件及跳转逐一重验 |
 
@@ -103,21 +105,21 @@ stateDiagram-v2
 
 `OPEN` 才能从本人待办处理；`DONE/CLOSED` 立即退出计数和默认列表，历史留在来源审计。来源产生新候选、新代次或新结论版本时，新建相应待办，旧记录保持终态。仅打开、查看、暂存、跳过、等待 CI/他人均不完成待办。
 
-**统一去重键**：`project_id + object_type + object_id + action_type + source_version + assignee_id`。其中 `object_id` 对首轮和复测执行均取 `execution_item_id`，不得只取整轮 `round_id`；`source_version` 按类型取问题/范围版本、`artifact_id + item_id + item_version`、`candidate_id + candidate_digest`、评审或执行 `assignment_id + assignment_version`、报告 `round_id + conclusion_version`，结论另按 PRD-06 §4.3 核验其绑定的依据版本与规则版本。版本变化先关旧键再开新键。同一任务父行不另计，同一问题在首页、Bot 工作台和任务侧栏只计一次；两个独立问题各计一次。
+**统一去重键**：`project_id + object_type + object_id + action_type + source_version + assignee_id`。其中 `object_id/source_version` 按来源分别取：执行首轮与复测均为 `execution_item_id / assignment_id + assignment_version`，不得只取整轮 `round_id`；候选评审为 `candidate_id / assignment_version`，**不引入评审 `assignment_id`**，审批另按 `candidate_digest` 防重放；TASK-11 提案为 `item_id / artifact_id + item_id + item_version`，TASK-10 写审批为 `target_id / artifact_id + item_id + item_version + target_id`，同一任务同一条目写入不同目标的审批不合并；范围为 `task_id / scope_version`；报告为 `round_id / conclusion_version`，另按 PRD-06 §4.3 核验依据与规则版本；退回修改为 `modification_item_id / modification_item_version`；复测发起为 `retest_item_id / retest_item_version`；阻塞处理为 `block_item_id / block_item_version`。后三类只消费上游事项事件，工作台不得自行生成、合并或改派。版本变化先关旧键再开新键。同一任务父行不另计，同一问题在首页、Bot 工作台和任务侧栏只计一次；两个独立问题各计一次。
 
 ### 3.3 来源动作与幂等表
 
 | 类型与对象定位 | 生成事件 / 当前处理人 | 消除条件 | 重复、乱序与并发判定 |
 |---|---|---|---|
 | 澄清答复：`task_id + question_id` | 问题待答；任务指定的当前有权处理人 | 有效答复版本提交；问题随任务合法终止而失效。跳过/不完整答复保留 | 同一问题版本仅一条；两端只接受一次当前版本提交，旧答复/迟到分析不重开 |
-| 范围确认 / 提案处理：`task_id + scope_version` 或 `artifact_id + item_id + item_version` | TASK-02 待确认；TASK-11 有待本人处理条目 | 确认或退回结束范围待办。单条提案处理后即移除该条，最后一条处理完再收起批次。扩围或依据变化产生新版本 | 按事项 ID/版本去重；同一 `artifact_id` 下相同版本号但不同 `item_id` 各计一次且互不覆盖；旧确认不适用新范围；提案批不另加父待办 |
+| 范围确认 / 提案处理：`task_id + scope_version` 或 `artifact_id + item_id + item_version` | TASK-02 首次待确认草案形成即分配 `scope_version`；TASK-11 有待本人处理条目 | 确认消费同版本并结束范围待办；退回新草案或扩围各按事务增版一次。单条提案处理后即移除该条 | 确认后不得再生同版范围待办，重复事件不复活；独立范围不被其他冲突范围连带失效；同版本不同 `item_id` 不互覆 |
 | AI 写审批：`task_id + artifact_id + item_id + item_version + target_id` | TASK-10 申请；指定且有 `task.approve_ai_write` 的审批人 | 批准/拒绝；未执行授权撤销、任务停止、目标/版本失效 | 以 `item_id + item_version + target_id` 限定审批；同版本不同条目不互覆；批准不等于写入成功；撤销与写入按服务端实际顺序 |
-| 退回修改：`draft_id + returned_candidate_id` | PRD-04 退回或提交人撤回，草稿恢复编辑；有 `case.edit` 的当前草稿负责人 | 重提生成新候选、草稿放弃、负责人变更或失权 | 同一退回候选只一条；重提关闭修改待办并另走评审待办，不沿用旧审批 |
-| 评审指派：`candidate_id + candidate_digest` | 所有未指派待审候选都进入指派视图；无有效在任评审人时由有 `review.assign` 的负责人处理，含暂无合格评审人的候选 | 有效指派、候选撤回/终结；负责人失权后按当前合格人重算 | 同候选只一条指派事项；重复冻结事件不增量；无合格评审人仍可见、可筛选并显示待审原因，不能从指派视图遗漏 |
+| 退回修改：`modification_item_id + modification_item_version` | PRD-04 §9 全事件投影：OPENED 建立；UPDATED 刷新说明；REASSIGNED 消除旧人并向新人开放；REVOKED 消除失权人并显示待改派；DONE/CLOSED 终结 | 改派、失权、重提和放弃均按对应事件处理；失权人不得查看事项或草稿内容 | 按事项版本单调消费，重复事件不增版，迟到旧版本丢弃；终结后旧 OPENED/UPDATED 不复活，工作台不推断负责人 |
+| 评审指派：`candidate_id` | 所有未指派待审候选都进入指派视图；无有效在任评审人时由有 `review.assign` 的负责人处理，含暂无合格评审人的候选 | 有效指派、候选撤回/终结；负责人失权后按当前合格人重算 | 同候选只一条指派事项；指派后以 `candidate_id + assignment_version` 定位评审，不使用评审 `assignment_id`；重复冻结事件不增量，无合格评审人仍可见 |
 | 候选评审：`candidate_id + assignment_version` | 有效指派；当前有 `review.decide` 且不回避的评审人 | 通过/退回/撤回、改派、撤权 | 以候选摘要和指派代次防重放；改派甲→乙→甲时甲的旧代次仍失效 |
 | 手工执行：`execution_item_id + assignment_id + assignment_version` | 首轮有效分派；当前有 `execute.submit` 的执行人 | 全部应交检查点均有有效正式提交；转派/撤权/轮次关闭或取消 | 暂存/部分提交不结束；同代次同执行项只一条；转派仅移交剩余项，不生成空待办 |
-| 复测发起与执行：来源 `execution_record_id`；执行 `execution_item_id + assignment_id + assignment_version` | 失败/阻塞且满足复测条件时，给有 `plan.manage` 的计划负责人「发起复测」；新轮每个执行项有效分派后分别给当前执行人 | 新复测轮成功创建或来源失效；每个新执行项独立按普通执行条件结束 | 复测与首轮同构，不是无代次整轮任务；新执行项从各自代次 1 开始；同轮同人的不同执行项不得合并；原失败录入待办不复活 |
-| 阻塞处理：`execution_record_id + block_revision` | `BLOCKED` 提交且仍需外部处理；记录中明确的处理负责人 | 阻塞解除并登记，或记录随轮次合法终结；若需新构建验证则另走复测 | 与原执行录入待办是不同动作；重复阻塞事件只更新原因/版本，不多计 |
+| 复测发起：`retest_item_id + retest_item_version`；复测执行：`execution_item_id + assignment_id + assignment_version` | PRD-05 §9.4 全事件投影：OPENED 建立；UPDATED 刷新按来源轮次分组的集合；REASSIGNED 换人；REVOKED 消除失权人并显示待改派；DONE/CLOSED 终结。新轮执行仍按有效分派生成 | 建轮、来源失效、计划关闭/取消、改派/失权均按事件处理；正常来源轮次关闭不消除历史失败复测资格 | 同计划只一条并按轮分组；一次建轮只能选同一来源轮次，混选拒绝；成功请求重发不重复建轮、不消除剩余新事项；旧版本单调丢弃，终结后不复活 |
+| 阻塞处理：`block_item_id + block_item_version`；来源 `execution_record_id + block_revision` | PRD-05 §12.1 全事件投影：OPENED 建立；UPDATED 刷新原因/处理要求；REASSIGNED 换人；REVOKED 消除失权人并显示待改派；DONE/CLOSED 终结 | 解除、新提交、复测通过、合法终结、改派或失权均按对应事件处理；失权人不得读取阻塞说明或处理要求 | 与录入待办分离；同一来源修订只一条，重复事件不增版；迟到旧版本丢弃，终结后旧 OPENED/UPDATED 不复活，旧版本/失权者处理被拒 |
 | 缺报补交：`round_checkpoint_id + assignment_version` | 到期成为 `MISSING` 且轮次仍开放；当前执行人继续使用原执行待办并标缺报 | 有效补交、轮次关闭/取消、转派或失权 | **不另生成第二条执行待办**；缺报显式保留，暂存不消除，关闭后历史缺报仍可查 |
 | 结论确认：`round_id + conclusion_version` | 当期正常轮次关闭并核对数据后，指定且有 `report.read` 和 `report.conclusion.confirm` 并可核验全部关键证据的负责人 | 确认成功、撤权或轮次失去资格；依据变化关闭旧版本并生成重新确认待办 | 同轮同结论版本只一条；并发仅一版成功；迟到的旧结果不能使新依据下结论生效 |
 
@@ -170,11 +172,11 @@ stateDiagram-v2
 | HOME-01-b | FC-02 的 B101 为 K1 通过/K2 失败，B102 两项通过：历轮失败=1，点击定位 B101/K2；B101 完成 2/2、通过 1/2，B102 各 2/2 | 不得用 B102 覆盖 B101，不得把两轮的通过合并成同一轮分母 |
 | HOME-01-c | B102 仅 K2 通过显示 1/1 且 K1 未复测；另轮选 K1/K2 而 K1 缺报显示完成 1/2、通过 1/2 | 分母 0 显示不适用；缺报不能显示 2/2，系统建议或未确认报告不能显示为已确认发布结论 |
 | HOME-01-d | 有权无记录显示 0，单卡超时显示暂不可用，其他卡可用；卡片/待办分别标对象、项目、更新时间 | 无 `report.read` 隐藏失败卡而非显示 0；项目切换后旧迟到响应不得更新新页 |
-| HOME-02-a | 同一任务一个运费问题和一个范围确认产生 2 条；完整答复后仅对应问题消失，侧栏同步 | 同一问题三处展示只计 1；跳过、未发送、不完整答复不消除；等待 CI/他人不计本人待办 |
-| HOME-02-b | 退回草稿产生修改待办，重提后消失并给合格评审人新待办；所有未指派待审候选均在指派视图，包括暂无合格评审人者 | 无合格评审人的候选不得从指派视图或指派统计遗漏；实际提交人/实质编辑者即使直达也不能审批；候选终结后评审待办消失，重复事件不重开 |
+| HOME-02-a | 同一任务一个运费问题和一个首次待确认范围产生 2 条；范围确认消费同 `scope_version` 并关闭对应待办 | 确认后重放同版事件不得重生；退回新草案与扩围各增版一次，独立范围不被冲突范围连带失效；等待 CI/他人不计本人待办 |
+| HOME-02-b | 修改事项 OPENED/UPDATED/REASSIGNED/REVOKED/DONE/CLOSED 分别建立、刷新、换人、待改派、终结；初始或后续失权均移除旧个人待办，显式改派后新人可操作 | 失权人旧页查询仅得权限拒绝且无草稿/事项内容；旧版本操作被拒；迟到旧版本丢弃，终结后旧 OPENED/UPDATED 不复活 |
 | HOME-02-c | 当前执行人暂存、部分提交仍一条待办；全部应交项提交后消失。转派甲→乙→甲只保留最新代次待办 | 甲旧代次和乙旧页提交均被服务端拒绝；撤权后待办即时消失且旧页写被拒，恢复权限不复活旧代次 |
-| HOME-02-d | 阻塞给指定负责人一条处理待办；开放轮次缺报在原执行待办标记，补交后按当前状态结束 | 缺报不额外重复计数，暂存不消除；轮次关闭后旧页补交被拒，历史缺报保留 |
-| HOME-02-e | 指定审批人处理 TASK-10 后待办消失；业务评审人被显式授予 `report.conclusion.confirm` 且满足报告和关键证据条件时可收到并处理确认待办 | 同 `artifact_id`、同 `item_version` 但不同 `item_id` 的条目不互覆；仅有 `report.read` 者无确认待办；无 `report.conclusion.confirm` 或关键证据不可读时确认被拒，执行人数不作为条件 |
+| HOME-02-d | 同计划一条复测待办按来源轮次分组；UPDATED 刷新集合，REASSIGNED 换人，REVOKED 待改派，DONE/CLOSED 消除；正常来源轮次关闭后仍可沿历史失败生成复测待办。阻塞全事件同样投影 | 混选两轮建轮被拒且来源保留；单轮建轮后另一轮进入新事项，成功重放不重复建轮或消除新事项；旧版本拒、失权防泄露、终结后旧 OPENED/UPDATED 不复活 |
+| HOME-02-e | 同一 TASK-10 条目版本写入两个 `target_id` 时显示两条审批待办并分别处理；业务评审人获显式授权且满足证据条件时可确认报告 | 不同 target 不合并、不回写彼此状态；同版本不同 `item_id` 不互覆；无确认权或关键证据不可读时独立拒绝，执行人数不作条件 |
 | HOME-02-f | 两端同时答复，只有一个当前版本生效；同键重放返回原回执，旧事件不恢复待办 | 同键异参、不同新动作或旧版本提交返回冲突；网络未知先查回执，不重复写入 |
 | HOME-02-g | 首轮及复测轮均按 `execution_item_id + assignment_id + assignment_version` 生成待办，可跳回各自执行项和当前代次 | 同轮同一执行人的两个执行项即使包含多个检查点或来自不同用例，也必须有两条待办及各自执行记录；不得按 `round_id + assignee_id` 合并，复测旧代次提交同样被拒 |
 | HOME-03-a | 从用例/计划/报告打开同一任务再进 Bot 工作台：`task_id`、上下文、状态、证据及 `artifact_id + item_id + item_version` 一致，可返回各原对象 | 切换入口不得新增运行；同版本不同 `item_id` 不互覆；伪造其他项目任务、无权限附件或产物均被服务端拒绝 |
